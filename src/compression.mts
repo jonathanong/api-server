@@ -3,7 +3,7 @@ import type { IncomingMessage } from "node:http";
 // @ts-ignore
 import Negotiator from "negotiator";
 // @ts-ignore
-import compressibleFn from "compressible";
+import { compressible as compressibleFn } from "compressible";
 
 const SUPPORTED_ENCODINGS = ["br", "gzip", "deflate"];
 const COMPRESSION_THRESHOLD = 1024;
