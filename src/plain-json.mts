@@ -32,12 +32,19 @@ function isPlain(value: unknown, budget: { left: number }, depth: number): boole
 }
 
 function isPlainObject(value: object, budget: { left: number }, depth: number): boolean {
-  if (Array.isArray(value)) return value.every((item) => isPlain(item, budget, depth + 1));
   const prototype: unknown = Object.getPrototypeOf(value);
-  if (prototype === Date.prototype) return true;
+  if (prototype === Date.prototype) return !Object.hasOwn(value, "toJSON");
+  if ("toJSON" in value) return false;
+  if (Array.isArray(value)) {
+    // `every` skips holes, but `JSON.stringify` writes a `null` for each one.
+    if (value.length > budget.left) return false;
+    return value.every((item) => isPlain(item, budget, depth + 1));
+  }
   if (prototype !== Object.prototype && prototype !== null) return false;
-  for (const key in value) {
-    if (!isPlain((value as Record<string, unknown>)[key], budget, depth + 1)) return false;
+  for (const key of Object.keys(value)) {
+    // Reading through the descriptor leaves a getter for the serializer to run, once.
+    const property = Object.getOwnPropertyDescriptor(value, key)!;
+    if (property.get || !isPlain(property.value, budget, depth + 1)) return false;
   }
   return true;
 }

@@ -89,10 +89,11 @@ are emitted in settlement order, and `undefined` properties are omitted.
 passed unchanged to the JSON stream serializer. Pass a plain data object: its
 property enumeration follows `Object.entries()`.
 
-A value that is already plain data (primitives, arrays, plain objects, and
-dates) is serialized with `JSON.stringify` and written as one chunk. A value
-that holds a promise, stream, or class instance, more than 10,000 nested values,
-or more than 64 levels is streamed in smaller chunks.
+A value that is already plain data (strings, numbers, booleans, `null`, arrays,
+plain objects, and dates) is serialized with `JSON.stringify` and written as one
+chunk. A value is streamed in smaller chunks when it holds anything else, such
+as a promise, stream, class instance, getter, or custom `toJSON`, or when it has
+more than 10,000 nested values or more than 64 levels.
 
 ```ts
 import { streamJsonObject } from "@jongleberry/api-server";
