@@ -58,6 +58,13 @@ Streaming compression (used by `pipeline`) is created with `Z_SYNC_FLUSH` for
 gzip/deflate and `BROTLI_OPERATION_FLUSH` for Brotli. This ensures chunks are
 flushed to the client promptly rather than buffered inside the compressor.
 
+## Brotli quality
+
+Brotli runs at quality 5 instead of zlib's default of 11. The default is meant
+for files compressed once: for a synthetic 20 KB JSON body, buffered in Node 26,
+it took about 60 times the CPU of quality 5 and saved about 14% of the size.
+Streaming uses the same quality, but its CPU was not measured.
+
 ## Compression headers
 
 When compression is applied, the framework sets:

@@ -8,6 +8,8 @@ import { compressible as compressibleFn } from "compressible";
 const SUPPORTED_ENCODINGS = ["br", "gzip", "deflate"];
 const COMPRESSION_THRESHOLD = 1024;
 const MAX_SYNC_COMPRESSION_BYTES = 1024 * 1024;
+// Brotli defaults to 11, which is meant for files compressed once and costs many times the CPU.
+const BROTLI_PARAMS = { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 };
 
 export function negotiateEncoding(req: IncomingMessage): string | null {
   const negotiator = new Negotiator(req);
@@ -26,6 +28,7 @@ export function createCompressStream(
   if (encoding === "br") {
     return zlib.createBrotliCompress({
       flush: zlib.constants.BROTLI_OPERATION_FLUSH,
+      params: BROTLI_PARAMS,
     });
   }
   if (encoding === "gzip") {
@@ -36,7 +39,7 @@ export function createCompressStream(
 
 export function compressSync(encoding: string, buffer: Buffer): Buffer {
   if (encoding === "br") {
-    return zlib.brotliCompressSync(buffer);
+    return zlib.brotliCompressSync(buffer, { params: BROTLI_PARAMS });
   }
   if (encoding === "gzip") {
     return zlib.gzipSync(buffer);

@@ -123,6 +123,28 @@ describe("compressSync", () => {
   });
 });
 
+describe("brotli quality", () => {
+  // Quality 11 finds repeats that quality 5 skips, so the output size tells them apart.
+  const input = Buffer.from(
+    JSON.stringify(Array.from({ length: 200 }, (_, id) => ({ id, hash: (id * 7919) % 1009 }))),
+  );
+  const slowest = zlib.brotliCompressSync(input).length;
+
+  it("does not use zlib's slowest level for buffered bodies", () => {
+    expect(compressSync("br", input).length).toBeGreaterThan(slowest);
+  });
+
+  it("does not use zlib's slowest level for streams", async () => {
+    const stream = createCompressStream("br");
+    stream.end(input);
+    const chunks = (await stream.toArray()) as Buffer[];
+    const atSlowest = zlib.createBrotliCompress({ flush: zlib.constants.BROTLI_OPERATION_FLUSH });
+    atSlowest.end(input);
+    const slowestChunks = (await atSlowest.toArray()) as Buffer[];
+    expect(Buffer.concat(chunks).length).toBeGreaterThan(Buffer.concat(slowestChunks).length);
+  });
+});
+
 describe("shouldCompress", () => {
   it("returns null for small bodies (< 1024 bytes)", () => {
     const req = makeReq({ "accept-encoding": "gzip" });
