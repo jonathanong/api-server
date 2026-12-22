@@ -92,8 +92,8 @@ property enumeration follows `Object.entries()`.
 A value that is already plain data (strings, numbers, booleans, `null`, arrays,
 plain objects, and dates) is serialized with `JSON.stringify` and written as one
 chunk. A value is streamed in smaller chunks when it holds anything else, such
-as a promise, stream, class instance, getter, or custom `toJSON`, or when it has
-more than 10,000 nested values or more than 64 levels.
+as a promise, stream, class instance, object getter, or custom `toJSON`, or when
+it has more than 64 levels or more than 10,000 values, counting itself.
 
 ```ts
 import { streamJsonObject } from "@jongleberry/api-server";
