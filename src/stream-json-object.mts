@@ -1,6 +1,7 @@
 import { Readable } from "node:stream";
 import { isPromise } from "node:util/types";
 import { JsonStreamStringify } from "json-stream-stringify";
+import { stringifyPlainJson } from "./plain-json.mts";
 const cancelled = Symbol("cancelled");
 type Entry = { key: string; value: unknown } | { error: unknown };
 type Pending = { count: number; entries: Entry[]; waiters: Array<(entry: Entry) => void> };
@@ -53,6 +54,12 @@ async function* iterateEntry(
   hasEntries: boolean,
   state: State,
 ) {
+  const prefix = `${hasEntries ? "," : ""}${JSON.stringify(entry.key)}:`;
+  const plain = stringifyPlainJson(entry.value);
+  if (plain !== null) {
+    yield prefix + plain;
+    return true;
+  }
   const source = entry.value instanceof Readable ? entry.value : null;
   const producer = new JsonStreamStringify(entry.value);
   state.producer = producer;
@@ -60,7 +67,7 @@ async function* iterateEntry(
     const iterator = producer[Symbol.asyncIterator]();
     const first = await waitFor(iterator.next(), state);
     if (first === cancelled || first.done) return hasEntries;
-    yield `${hasEntries ? "," : ""}${JSON.stringify(entry.key)}:${String(first.value)}`;
+    yield prefix + String(first.value);
     for (;;) {
       const next = await waitFor(iterator.next(), state);
       if (next === cancelled || next.done) return true;
