@@ -6,7 +6,7 @@ import { shouldCompress, createCompressStream, compressSync } from "./compressio
 import { MAX_SYNC_COMPRESSION_BYTES } from "./compression-limit.mts";
 import { CoalesceChunks } from "./coalesce-chunks.mts";
 import type { ServerTiming } from "./server-timing.mts";
-import { getSettledJsonBody } from "./plain-json.mts";
+import { getSettledJsonBody } from "./settled-json.mts";
 import { mergeVary } from "./vary.mts";
 
 export class Response {

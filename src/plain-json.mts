@@ -1,5 +1,3 @@
-import { Readable } from "node:stream";
-
 // Limits on what is serialized in one synchronous step. They count values and levels, not bytes,
 // so long strings are still written in one chunk. Circular values run into the depth limit.
 const MAX_VALUES = 10_000;
@@ -12,29 +10,6 @@ const MAX_DEPTH = 64;
  */
 export function stringifyPlainJson(value: unknown): string | null {
   return isPlain(value, { left: MAX_VALUES }, 0) ? JSON.stringify(value) : null;
-}
-
-export type SettledEntry = { key: string; value: unknown };
-const bodies = new WeakMap<object, string>();
-
-/**
- * A stream of settled entries as one chunk, or `null` when a value is not plain. The response
- * reads the body back with `getSettledJsonBody` to send it without streaming.
- */
-export function createSettledJsonStream(entries: SettledEntry[]): Readable | null {
-  const body = stringifyPlainJson(
-    Object.fromEntries(entries.map(({ key, value }) => [key, value])),
-  );
-  if (body === null) return null;
-  const stream = Readable.from([body]);
-  bodies.set(stream, body);
-  return stream;
-}
-
-/** The body of an unread stream from `createSettledJsonStream`. */
-export function getSettledJsonBody(stream: NodeJS.ReadableStream): string | undefined {
-  const { destroyed, readableDidRead } = stream as Readable;
-  return destroyed || readableDidRead ? undefined : bodies.get(stream);
 }
 
 function isPlain(value: unknown, budget: { left: number }, depth: number): boolean {
