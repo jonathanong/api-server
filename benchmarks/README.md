@@ -24,3 +24,16 @@ interval that includes zero shows no measurable difference.
 | `streamed` | The same page with a self-serializing value in each row                   |
 | `fields`   | 50 top-level promises that have already resolved, each written on its own |
 | slow entry | `streamed` rows followed by an entry that resolves after 50 ms            |
+
+## `Bun.serve` spike
+
+`bun-serve.mts` asks how much of a request's CPU on Bun is the `node:http` compatibility layer. It
+serves one buffered list page three ways: this library on `node:http`, a minimal handler on
+`node:http`, and the same minimal handler on `Bun.serve`. The minimal handler routes, serializes,
+hashes and compresses, but has no context, cookies, body reading, logging or streaming, so
+`node-http` to `bun-serve` bounds what an adapter could save, and `library` to `node-http` is the
+cost of the library itself.
+
+```sh
+pnpm run bench:bun-serve bun
+```
