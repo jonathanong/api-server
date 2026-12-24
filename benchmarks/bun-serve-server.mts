@@ -74,7 +74,9 @@ const variants: Record<string, () => void> = {
       port: 0,
       fetch(request) {
         const accepted = String(request.headers.get("accept-encoding"));
-        const { headers, payload } = respond(new URL(request.url).pathname, accepted);
+        // `node:http` gives a path. Slicing it out costs less than parsing the whole URL.
+        const path = request.url.slice(request.url.indexOf("/", "http://".length));
+        const { headers, payload } = respond(path, accepted);
         return new globalThis.Response(payload as Uint8Array<ArrayBuffer>, { headers });
       },
     });
