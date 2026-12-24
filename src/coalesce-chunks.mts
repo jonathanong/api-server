@@ -11,6 +11,7 @@ export class CoalesceChunks extends Transform {
   private batch: Buffer[] = [];
   private batchBytes = 0;
   private scheduled: NodeJS.Immediate | null = null;
+  private acceptNext: TransformCallback | null = null;
 
   constructor() {
     super({ highWaterMark: MAX_BATCH_BYTES });
@@ -21,7 +22,17 @@ export class CoalesceChunks extends Transform {
     this.batchBytes += chunk.length;
     if (this.batchBytes >= MAX_BATCH_BYTES) this.release();
     else this.scheduled ??= setImmediate(() => this.release());
-    callback();
+    // `Transform` only sees output pushed inside this call, and most batches are pushed later. Wait
+    // here for a stalled reader, or the source would keep going and its output would pile up.
+    if (this.readableLength < MAX_BATCH_BYTES) callback();
+    else this.acceptNext = callback;
+  }
+
+  override _read(size: number): void {
+    const callback = this.acceptNext;
+    this.acceptNext = null;
+    callback?.();
+    super._read(size);
   }
 
   override _flush(callback: TransformCallback): void {

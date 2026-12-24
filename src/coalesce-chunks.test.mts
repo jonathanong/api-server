@@ -1,4 +1,4 @@
-import { PassThrough } from "node:stream";
+import { Readable } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { CoalesceChunks } from "./coalesce-chunks.mts";
 import { tick } from "./test-helpers/stream-json-object.mts";
@@ -34,20 +34,23 @@ describe("CoalesceChunks", () => {
     expect(Buffer.concat(chunks).toString()).toBe(`${half}${half}tail`);
   });
 
-  it("stops accepting data while its reader is stalled", async () => {
-    const stream = new CoalesceChunks();
-    const source = new PassThrough({ highWaterMark: 1024 });
-    source.pipe(stream);
-    let written = 0;
-    while (written < 100 && source.write(Buffer.alloc(1024))) written += 1;
-    for (let turn = 0; turn < 100; turn += 1) {
-      await tick();
-      if (!source.writableNeedDrain) source.write(Buffer.alloc(1024));
-    }
-    expect(stream.readableLength + stream.writableLength).toBeLessThanOrEqual(48 * 1024);
-    expect(source.writableNeedDrain).toBe(true);
-    source.destroy();
-    stream.destroy();
+  it("stops the source while the reader is stalled, and loses nothing when it resumes", async () => {
+    let produced = 0;
+    const source = Readable.from(
+      (async function* () {
+        for (; produced < 200; produced += 1) {
+          // One small chunk per turn, so every batch is released after its write returned.
+          await tick();
+          yield Buffer.alloc(1024, produced);
+        }
+      })(),
+    );
+    const stream = source.pipe(new CoalesceChunks());
+    for (let turn = 0; turn < 1000; turn += 1) await tick();
+    expect(produced).toBeLessThan(100);
+    const received = Buffer.concat((await stream.toArray()) as Buffer[]);
+    const expected = Array.from({ length: 200 }, (_, index) => Buffer.alloc(1024, index));
+    expect(received.equals(Buffer.concat(expected))).toBe(true);
   });
 
   it("drops a pending batch when it is destroyed", async () => {
