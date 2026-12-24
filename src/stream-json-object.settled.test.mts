@@ -1,5 +1,5 @@
-import { once } from "node:events";
 import { Readable, Transform } from "node:stream";
+import { finished } from "node:stream/promises";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { Application } from "./application.mts";
@@ -71,12 +71,12 @@ describe("streamJsonObject with nothing pending", () => {
     expect(response.headers["content-type"]).toBe("application/problem+json");
   });
 
-  it("closes the source it did not read", async () => {
+  it("lets the source it did not read end normally", async () => {
     const source = streamJsonObject({ a: 1 });
-    const closed = once(source, "close");
+    const ended = finished(source);
     await respond((ctx) => ctx.pipeline(source));
-    await closed;
-    expect(source.destroyed).toBe(true);
+    await ended;
+    expect(source.readableEnded).toBe(true);
   });
 
   const upperCase = () =>

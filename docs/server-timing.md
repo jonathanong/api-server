@@ -41,6 +41,9 @@ body chunks.
 Note: HTTP trailers are only delivered to the client when the client reads the
 full response body and supports chunked transfer encoding.
 
+A [`streamJsonObject()`](response.md#streaming-json-objects) with nothing left to
+wait for is sent buffered, so its `Server-Timing` is a header.
+
 ## Reading the header
 
 ```ts

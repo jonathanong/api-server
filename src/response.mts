@@ -1,4 +1,3 @@
-import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { generateETag, isFresh } from "./etag.mts";
@@ -126,7 +125,8 @@ export class Response {
     const body = Buffer.from(json, "utf8");
     const contentType = this.res.getHeader("Content-Type") as string | undefined;
     this.sendBuffered(body, contentType ?? "application/json; charset=utf-8");
-    (source as Readable).destroy();
+    // Anything else that waits on the source still sees it end.
+    source.resume();
     return true;
   }
 
