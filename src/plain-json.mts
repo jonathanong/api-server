@@ -6,18 +6,24 @@ const MAX_DEPTH = 64;
 /**
  * Serializes data that is already resolved: primitives, arrays, plain objects, and dates.
  * Returns `null` for anything else, such as a nested promise, stream, or class instance, whose
- * output only the streaming serializer can produce.
+ * output only the streaming serializer can produce, and for strings longer than `maxCharacters`
+ * in total.
  */
-export function stringifyPlainJson(value: unknown): string | null {
-  return isPlain(value, { left: MAX_VALUES }, 0) ? JSON.stringify(value) : null;
+export function stringifyPlainJson(value: unknown, maxCharacters = Infinity): string | null {
+  const budget = { left: MAX_VALUES, characters: maxCharacters };
+  return isPlain(value, budget, 0) ? JSON.stringify(value) : null;
 }
 
-function isPlain(value: unknown, budget: { left: number }, depth: number): boolean {
+type Budget = { left: number; characters: number };
+
+function isPlain(value: unknown, budget: Budget, depth: number): boolean {
   budget.left -= 1;
   if (budget.left < 0) return false;
   if (value === null) return true;
   switch (typeof value) {
     case "string":
+      budget.characters -= value.length;
+      return budget.characters >= 0;
     case "number":
     case "boolean":
       return true;
@@ -31,7 +37,7 @@ function isPlain(value: unknown, budget: { left: number }, depth: number): boole
   }
 }
 
-function isPlainObject(value: object, budget: { left: number }, depth: number): boolean {
+function isPlainObject(value: object, budget: Budget, depth: number): boolean {
   const prototype: unknown = Object.getPrototypeOf(value);
   if (prototype === Date.prototype) return !Object.hasOwn(value, "toJSON");
   if ("toJSON" in value) return false;

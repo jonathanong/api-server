@@ -34,6 +34,14 @@ describe("streamJsonObject with nothing pending", () => {
     expect(await read(streamJsonObject(new Date(0)))).toBe("{}");
   });
 
+  it.each([
+    ["strings over 1 MB in total", "x".repeat(600 * 1024)],
+    ["strings over 1 MB only once encoded", "é".repeat(300 * 1024)],
+  ])("writes %s one entry at a time", async (_name, value) => {
+    const chunks = (await streamJsonObject({ a: value, b: value }).toArray()) as string[];
+    expect(chunks).toEqual(["{", `"a":"${value}"`, `,"b":"${value}"`, "}"]);
+  });
+
   it("is sent with a length and an ETag, like json()", async () => {
     const data = { items: Array.from({ length: 200 }, (_, id) => ({ id })) };
     const streamed = await respond((ctx) => ctx.pipeline(streamJsonObject(data)));
