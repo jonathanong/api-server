@@ -1,5 +1,5 @@
-// Limits on what is serialized in one synchronous step. Larger values keep streaming, so they
-// neither block the event loop nor skip back-pressure. Circular values run into the depth limit.
+// Limits on what is serialized in one synchronous step. They count values and levels, not bytes,
+// so long strings are still written in one chunk. Circular values run into the depth limit.
 const MAX_VALUES = 10_000;
 const MAX_DEPTH = 64;
 
