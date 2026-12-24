@@ -1,9 +1,12 @@
+import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { generateETag, isFresh } from "./etag.mts";
 import { shouldCompress, createCompressStream, compressSync } from "./compression.mts";
+import { MAX_SYNC_COMPRESSION_BYTES } from "./compression-limit.mts";
 import { CoalesceChunks } from "./coalesce-chunks.mts";
 import type { ServerTiming } from "./server-timing.mts";
+import { getSettledJsonBody } from "./plain-json.mts";
 import { mergeVary } from "./vary.mts";
 
 export class Response {
@@ -64,6 +67,7 @@ export class Response {
     ...transforms: NodeJS.ReadWriteStream[]
   ): Promise<void> {
     if (this.responseSent) throw new Error("Response already sent");
+    if (transforms.length === 0 && this.sendSettledJson(source)) return;
     this.responseSent = true;
 
     const contentType =
@@ -113,6 +117,19 @@ export class Response {
     this.res.setHeader("Server-Timing", this.timing.getBufferedHeaderValue(finishedAt));
     this.res.writeHead(this.statusCode);
     this.res.end();
+  }
+
+  /** Sends a `streamJsonObject()` source that has nothing left to wait for like `json()` does. */
+  private sendSettledJson(source: NodeJS.ReadableStream): boolean {
+    const json = getSettledJsonBody(source);
+    // A handler's own ETag stays, and a body too large to compress in one step is streamed.
+    if (json === undefined || this.res.getHeader("ETag") !== undefined) return false;
+    const body = Buffer.from(json, "utf8");
+    if (body.length > MAX_SYNC_COMPRESSION_BYTES) return false;
+    const contentType = this.res.getHeader("Content-Type") as string | undefined;
+    this.sendBuffered(body, contentType ?? "application/json; charset=utf-8");
+    (source as Readable).destroy();
+    return true;
   }
 
   private sendBuffered(body: Buffer, contentType: string): void {

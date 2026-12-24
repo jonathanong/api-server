@@ -93,7 +93,7 @@ See [docs/](docs/README.md) for full API reference:
 - No middleware stack. Routes are registered directly on the application; request processing runs top-to-bottom in a single async function per request.
 - No magic. `ctx.req` and `ctx.res` are the raw Node.js `IncomingMessage` and `ServerResponse` objects.
 - Body is pull-based. `ctx.request.buffer()` and `ctx.request.json()` are explicit calls; the body is never automatically parsed and defaults to a 1 MB limit.
-- Responses are explicit. You choose buffered or streaming; the library doesn't buffer a stream or stream a buffer behind your back.
+- Responses are explicit. You choose buffered or streaming; the library doesn't buffer a stream or stream a buffer behind your back. The one exception is a `streamJsonObject()` with nothing left to wait for, which is [sent buffered](docs/response.md#streaming-json-objects).
 
 ## License
 

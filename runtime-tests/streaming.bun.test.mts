@@ -39,4 +39,18 @@ describe("streamed JSON on Bun", () => {
       });
     });
   }
+
+  test("sends an object with nothing pending with a length and an ETag", async () => {
+    const data = { items: Array.from({ length: 200 }, (_, id) => ({ id })) };
+    await withApp(
+      () => data,
+      async (url) => {
+        const response = await fetch(url, { headers: { "accept-encoding": "br" } });
+        expect(response.headers.get("content-encoding")).toBe("br");
+        expect(Number(response.headers.get("content-length"))).toBeGreaterThan(0);
+        expect(response.headers.get("etag")).not.toBeNull();
+        expect(await response.json()).toEqual(data);
+      },
+    );
+  });
 });
