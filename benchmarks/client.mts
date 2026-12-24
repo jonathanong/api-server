@@ -15,6 +15,8 @@ export async function start(command: string, script: string, args: string[]): Pr
     env: { ...process.env, NODE_ENV: "production" },
     stdio: ["ignore", "pipe", "inherit"],
   });
+  // A failed run must not leave its servers behind.
+  process.once("exit", () => child.kill());
   const port = await Promise.race([
     once(child.stdout!, "data").then(([chunk]) => Number(String(chunk))),
     once(child, "exit").then(([code]) => Promise.reject(new Error(`${command} exited: ${code}`))),
