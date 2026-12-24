@@ -110,6 +110,13 @@ app.route("/dashboard").get(async (ctx) => {
 });
 ```
 
+When every value is already plain data and the whole object is within those
+limits, there is nothing to stream. `ctx.pipeline()` then sends the body the way
+`ctx.json()` does, with `Content-Length`, an `ETag` on 2xx responses,
+`Server-Timing` as a header, and no compression under 1024 bytes. It still
+streams when you pass transforms, when the handler set its own `ETag`, or when
+the body is over 1 MB.
+
 If a top-level promise rejects or a value cannot be serialized, the stream
 errors and `pipeline()` rejects. Destroying the consumer cancels the active
 serializer.

@@ -4,10 +4,10 @@ import type { IncomingMessage } from "node:http";
 import Negotiator from "negotiator";
 // @ts-ignore
 import { compressible as compressibleFn } from "compressible";
+import { MAX_SYNC_COMPRESSION_BYTES } from "./compression-limit.mts";
 
 const SUPPORTED_ENCODINGS = ["br", "gzip", "deflate"];
 const COMPRESSION_THRESHOLD = 1024;
-const MAX_SYNC_COMPRESSION_BYTES = 1024 * 1024;
 // Brotli defaults to 11, which is meant for files compressed once and costs many times the CPU.
 const BROTLI_PARAMS = { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 };
 

@@ -34,6 +34,8 @@ app.route("/large").get((ctx) => {
 
 Streaming responses (`pipeline`) have no size threshold — compression is
 applied whenever the client accepts it and the content-type is compressible.
+The exception is a [`streamJsonObject()`](response.md#streaming-json-objects)
+with nothing left to wait for, which follows the buffered rules above.
 
 ## Compressible content-type check
 

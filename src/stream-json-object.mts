@@ -2,8 +2,8 @@ import { Readable } from "node:stream";
 import { isPromise } from "node:util/types";
 import { JsonStreamStringify } from "json-stream-stringify";
 import { stringifyPlainJson } from "./plain-json.mts";
+import { createSettledJsonStream, type Entry } from "./settled-json.mts";
 const cancelled = Symbol("cancelled");
-type Entry = { key: string; value: unknown } | { error: unknown };
 type Pending = { count: number; entries: Entry[]; waiters: Array<(entry: Entry) => void> };
 type Waiter = { fail: (error: unknown) => void; stop: () => void };
 type State = {
@@ -21,7 +21,10 @@ export type StreamJsonObjectInput<T extends object> = {
 };
 export function streamJsonObject<T extends object>(input: StreamJsonObjectInput<T>): Readable {
   const state = createState();
-  const stream = Readable.from(iterateObject(snapshotEntries(input, state), state));
+  const pending = snapshotEntries(input, state);
+  const settled = createSettledJsonStream(pending);
+  if (settled) return settled;
+  const stream = Readable.from(iterateObject(pending, state));
   const destroy = stream.destroy.bind(stream);
   stream.destroy = ((error?: Error) => {
     stop(state);

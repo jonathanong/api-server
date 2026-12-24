@@ -4,6 +4,7 @@ import { generateETag, isFresh } from "./etag.mts";
 import { shouldCompress, createCompressStream, compressSync } from "./compression.mts";
 import { CoalesceChunks } from "./coalesce-chunks.mts";
 import type { ServerTiming } from "./server-timing.mts";
+import { getSettledJsonBody } from "./settled-json.mts";
 import { mergeVary } from "./vary.mts";
 
 export class Response {
@@ -64,6 +65,7 @@ export class Response {
     ...transforms: NodeJS.ReadWriteStream[]
   ): Promise<void> {
     if (this.responseSent) throw new Error("Response already sent");
+    if (transforms.length === 0 && this.sendSettledJson(source)) return;
     this.responseSent = true;
 
     const contentType =
@@ -113,6 +115,19 @@ export class Response {
     this.res.setHeader("Server-Timing", this.timing.getBufferedHeaderValue(finishedAt));
     this.res.writeHead(this.statusCode);
     this.res.end();
+  }
+
+  /** Sends a `streamJsonObject()` source that has nothing left to wait for like `json()` does. */
+  private sendSettledJson(source: NodeJS.ReadableStream): boolean {
+    const json = getSettledJsonBody(source);
+    // Sending it buffered would replace the handler's own ETag.
+    if (json === undefined || this.res.getHeader("ETag") !== undefined) return false;
+    const body = Buffer.from(json, "utf8");
+    const contentType = this.res.getHeader("Content-Type") as string | undefined;
+    this.sendBuffered(body, contentType ?? "application/json; charset=utf-8");
+    // Anything else that waits on the source still sees it end.
+    source.resume();
+    return true;
   }
 
   private sendBuffered(body: Buffer, contentType: string): void {
