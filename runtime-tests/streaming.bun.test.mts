@@ -15,7 +15,7 @@ async function withApp(input: () => object, run: (url: string) => Promise<void>)
     await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
   } finally {
     server.closeAllConnections();
-    server.close();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 }
 

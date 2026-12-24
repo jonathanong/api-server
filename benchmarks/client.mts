@@ -68,7 +68,8 @@ export async function load(
 export async function readEarly(target: Target, encoding: string): Promise<[number, number]> {
   const startedAt = performance.now();
   const response = await open(target, "/slow", encoding);
-  const decoder = encoding === "br" ? zlib.createBrotliDecompress() : zlib.createGunzip();
+  // `createUnzip` detects gzip and deflate.
+  const decoder = encoding === "br" ? zlib.createBrotliDecompress() : zlib.createUnzip();
   let text = "";
   let readyAt = Number.NaN;
   for await (const chunk of response.pipe(decoder)) {

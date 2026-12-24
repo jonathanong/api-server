@@ -59,9 +59,10 @@ gzip/deflate and `BROTLI_OPERATION_FLUSH` for Brotli. This ensures chunks are
 flushed to the client promptly rather than buffered inside the compressor.
 
 Every flush ends a compressed block, which costs CPU and size. Chunks that the
-source writes in the same event loop turn are therefore joined, up to 16 KB,
-and compressed with one flush. A chunk never waits for a later turn, so an entry
-that is ready is still sent while the source waits for the next one.
+source writes in the same event loop turn are therefore joined and compressed
+with one flush. A batch is released early once it reaches 16 KB. A chunk never
+waits for a later turn, so an entry that is ready is still sent while the source
+waits for the next one.
 
 ## Brotli quality
 

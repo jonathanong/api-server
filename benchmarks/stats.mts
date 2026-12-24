@@ -12,6 +12,7 @@ export function percent(ratio: number): string {
 export function medianInterval(ratios: number[]): string {
   const sorted = ratios.toSorted((a, b) => a - b);
   const count = sorted.length;
+  if (count < 6) return "too few rounds";
   const low = Math.max(0, Math.floor(count / 2 - 0.98 * Math.sqrt(count)) - 1);
   return `${percent(sorted[low])} to ${percent(sorted[count - 1 - low])}`;
 }
