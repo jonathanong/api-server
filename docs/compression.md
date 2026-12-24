@@ -58,6 +58,12 @@ Streaming compression (used by `pipeline`) is created with `Z_SYNC_FLUSH` for
 gzip/deflate and `BROTLI_OPERATION_FLUSH` for Brotli. This ensures chunks are
 flushed to the client promptly rather than buffered inside the compressor.
 
+Every flush ends a compressed block, which costs CPU and size. Chunks that the
+source writes in the same event loop turn are therefore joined and compressed
+with one flush. A batch is released early once it reaches 16 KB. A chunk never
+waits for a later turn, so an entry that is ready is still sent while the source
+waits for the next one.
+
 ## Brotli quality
 
 Brotli runs at quality 5 instead of zlib's default of 11. The default is meant

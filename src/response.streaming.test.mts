@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import request from "supertest";
 import { Readable, PassThrough, Transform } from "node:stream";
+import { once } from "node:events";
+import { get, type IncomingMessage } from "node:http";
+import type { AddressInfo } from "node:net";
+import { gunzipSync } from "node:zlib";
 import { Application } from "./application.mts";
 import { withServer } from "./test-helpers/with-server.mts";
 
@@ -59,6 +63,31 @@ describe("Streaming", () => {
       // Should have received compressed data
       expect(res.headers["content-encoding"]).toBe("gzip");
       expect(res.headers["vary"]).toBe("Origin, Accept-Language, Accept-Encoding");
+    });
+  });
+
+  it("flushes the compressor once for chunks that are ready together", async () => {
+    const app = new Application();
+    const lines = Array.from({ length: 50 }, (_, index) => `line ${index}\n`);
+    app.route("/lines").get(async (ctx) => {
+      ctx.setType("text");
+      await ctx.pipeline(Readable.from(lines));
+    });
+
+    await withServer(app.callback(), async (server) => {
+      // supertest decompresses the body, and this test reads the compressed bytes.
+      const { port } = server.address() as AddressInfo;
+      const headers = { "Accept-Encoding": "gzip" };
+      const [response] = (await once(
+        get({ headers, host: "127.0.0.1", path: "/lines", port }),
+        "response",
+      )) as [IncomingMessage];
+      const body = Buffer.concat(await response.toArray());
+      expect(gunzipSync(body).toString()).toBe(lines.join(""));
+      // Every sync flush ends with this marker. Reading 50 chunks may span a few turns.
+      const flushes = body.toString("latin1").split("\x00\x00\xff\xff").length - 1;
+      expect(flushes).toBeGreaterThan(0);
+      expect(flushes).toBeLessThan(10);
     });
   });
 

@@ -2,6 +2,7 @@ import { pipeline } from "node:stream/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { generateETag, isFresh } from "./etag.mts";
 import { shouldCompress, createCompressStream, compressSync } from "./compression.mts";
+import { CoalesceChunks } from "./coalesce-chunks.mts";
 import type { ServerTiming } from "./server-timing.mts";
 import { mergeVary } from "./vary.mts";
 
@@ -92,7 +93,7 @@ export class Response {
     const compressStream = encoding ? createCompressStream(encoding) : null;
     // Build pipeline stages
     const stages: NodeJS.ReadWriteStream[] = [...transforms];
-    if (compressStream) stages.push(compressStream);
+    if (compressStream) stages.push(new CoalesceChunks(), compressStream);
 
     if (stages.length > 0) {
       await pipeline(source, ...stages, this.res);
