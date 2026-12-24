@@ -72,6 +72,7 @@
     "test:bun": "bun test runtime-tests/trusted-client-ip.bun.test.mts runtime-tests/streaming.bun.test.mts",
     "test:runtimes": "npm run test:deno && npm run test:bun",
     "bench": "node benchmarks/compare.mts",
+    "bench:bun-serve": "node benchmarks/bun-serve.mts",
     "test:watch": "vitest"
   },
   "keywords": [
