@@ -24,6 +24,6 @@
     "typeRoots": ["node_modules/@types"],
     "types": ["node"]
   },
-  "include": ["src/**/*.mts"],
+  "include": ["src/**/*.mts", "benchmarks/**/*.mts"],
   "exclude": ["node_modules", "dist"]
 }

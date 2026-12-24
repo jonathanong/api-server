@@ -8,5 +8,6 @@
     "declarationMap": false,
     "sourceMap": false
   },
+  "include": ["src/**/*.mts"],
   "exclude": ["node_modules", "dist", "src/**/*.test.mts", "src/**/*.mock.test.mts", "src/test-helpers/**"]
 }
