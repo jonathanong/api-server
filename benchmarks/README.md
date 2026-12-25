@@ -24,6 +24,8 @@ interval that includes zero shows no measurable difference.
 | `streamed` | The same page with a self-serializing value in each row                   |
 | `fields`   | 50 top-level promises that have already resolved, each written on its own |
 | slow entry | `streamed` rows followed by an entry that resolves after 50 ms            |
+| `small`    | A two-field object sent with `ctx.json()`                                 |
+| `list`     | The `plain` page sent with `ctx.json()`                                   |
 
 ## `Bun.serve` spike
 
