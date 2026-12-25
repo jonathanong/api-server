@@ -26,6 +26,9 @@ for (const [name, createInput] of Object.entries(scenarios)) {
     await ctx.pipeline(streamJsonObject(createInput()));
   });
 }
+// Sent in one piece, so the library's own work is most of `small`.
+app.route("/small").get((ctx) => ctx.json({ id: 1, name: "amber" }));
+app.route("/list").get((ctx) => ctx.json({ items: plainRows, total: 50, next: null }));
 app.route("/cpu").get((ctx) => {
   const { user, system } = process.cpuUsage();
   ctx.json({ micros: user + system });

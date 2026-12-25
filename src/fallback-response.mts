@@ -41,8 +41,9 @@ export function applySecurityHeaders(
   res: ServerResponse,
   securityHeaders: ResolvedSecurityHeaders,
 ): void {
-  for (const [name, value] of Object.entries(securityHeaders)) {
-    res.setHeader(name, value);
+  // Runs on every request, where `Object.entries` would build an array for each header.
+  for (const name in securityHeaders) {
+    res.setHeader(name, securityHeaders[name as SecurityHeaderName]!);
   }
 }
 
